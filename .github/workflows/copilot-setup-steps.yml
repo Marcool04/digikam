@@ -1,8 +1,8 @@
 name: "Copilot Setup Steps"
 
 # digiKam requires KDE Frameworks >= 6.19, newer than Ubuntu runners provide.
-# Arch Linux (rolling) is used as build environment through docker, since
-# copilot-setup-steps does not support a job-level container.
+# Use a matching Arch image and package snapshot: current OpenCV 5 is not
+# supported by this digiKam revision.
 
 on:
   workflow_dispatch:
@@ -26,10 +26,11 @@ jobs:
       - name: Build the digikam-build image (Arch Linux with KF6 and digiKam dependencies)
         run: |
           cat > /tmp/Dockerfile <<'EOF'
-          FROM archlinux:latest
-          RUN pacman -Syu --noconfirm --needed base-devel git cmake ninja ccache extra-cmake-modules \
-                  qt6-base qt6-svg qt6-multimedia qt6-networkauth qt6-5compat qt6-declarative qt6-tools qt6-webengine \
-                  kf6 opencv exiv2 lensfun libtiff libjpeg-turbo libpng boost eigen libgphoto2 libheif \
+          FROM archlinux:base-20260614.0.544538
+          RUN printf 'Server = https://archive.archlinux.org/repos/2026/06/15/$repo/os/$arch\n' > /etc/pacman.d/mirrorlist \
+              && pacman -Syu --noconfirm --needed base-devel git cmake ninja ccache extra-cmake-modules \
+                  qt6-base qt6-svg qt6-multimedia qt6-networkauth qt6-scxml qt6-5compat qt6-declarative qt6-tools qt6-webengine \
+                  kf6 opencv exiv2 lensfun lcms2 libtiff libjpeg-turbo libpng boost eigen libgphoto2 libheif \
                   x265 imagemagick libxml2 libxslt expat \
               && pacman -Scc --noconfirm
           EOF
