@@ -45,5 +45,5 @@ jobs:
                   -DENABLE_MEDIAPLAYER=OFF -DENABLE_MARIADBSUPPORT=OFF -DENABLE_INTERNALMARIADB=OFF \
                   -DENABLE_AKONADICONTACTSUPPORT=OFF -DENABLE_KFILEMETADATASUPPORT=OFF
             cmake --build build --target digikam peoplefaceshortcuts_utest -- -j"$(nproc)"
-            ctest --test-dir build -R "^digikam-peoplefaceshortcuts_utest$" --output-on-failure
+            ctest --test-dir build -R "^digikam-peoplefaceshortcuts_utest$" --output-on-failure --no-tests=error
           '

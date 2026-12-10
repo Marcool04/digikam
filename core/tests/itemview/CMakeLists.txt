@@ -25,6 +25,7 @@ ecm_add_tests(${CMAKE_CURRENT_SOURCE_DIR}/timelapsefilenamematch_utest.cpp
               LINK_LIBRARIES
 
               digikamcore
+              digikamdatabase
               digikamgui
               ${COMMON_TEST_LINK}
 )

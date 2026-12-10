@@ -453,7 +453,7 @@ void DigikamItemView::triggerFaceShortcut(AssignNameWidget::ShortcutAction actio
 
         QWidget* focusWidget = focus;
 
-        while (focusWidget && (focusWidget != this))
+        while ((selected.size() == 1) && focusWidget && (focusWidget != this))
         {
             AssignNameWidget* const widget = qobject_cast<AssignNameWidget*>(focusWidget);
 
