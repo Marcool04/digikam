@@ -1,0 +1,627 @@
+/* ============================================================
+ *
+ * This file is a part of digiKam project
+ * https://www.digikam.org
+ *
+ * Date        : 2026-10-18
+ * Description : a digiKam plugin to sync albums with an Immich
+ *               web-service (pull originals, push finished files,
+ *               metadata round-trips through XMP sidecars).
+ *
+ * SPDX-FileCopyrightText: 2026 by Christian McHugh <mchugh19@users.noreply.github.com>
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * ============================================================ */
+
+// Self includes
+
+#include "immichwindow_p.h"
+
+namespace DigikamGenericImmichPlugin
+{
+
+void ImmichWindow::clearExportQueues()
+{
+    d->uploadQueue.clear();
+    d->identityQueue.clear();
+    d->syncJobs.clear();
+    d->syncTagAdds.clear();
+    d->syncCtx.clear();
+    d->replaceByPath.clear();
+    d->replaces.clear();
+    d->restoreQueue.clear();
+    d->restoreAlbums.clear();
+    d->restoreTrashQueue.clear();
+    d->overwriteQueue.clear();
+    d->identityWaitingThumb = false;
+    d->identitySearching    = false;
+    d->restoring            = false;
+    d->restoreWaitingAlbums = false;
+}
+
+void ImmichWindow::resetExportState()
+{
+    clearExportQueues();
+
+    d->uploadedIds.clear();
+    d->done                 = 0;
+    d->failed               = 0;
+    d->alreadyThere         = 0;
+    d->selectionDuplicates  = 0;
+    d->uploadedCount        = 0;
+
+    d->syncNextIndex        = 0;
+    d->syncFetchInFlight    = 0;
+    d->syncPatchInFlight    = 0;
+    d->syncUpdated          = 0;
+    d->syncClean            = 0;
+    d->syncFailed           = 0;
+    d->syncConflicts        = 0;
+    d->syncRan              = false;
+    d->syncPermsDenied      = false;
+    d->syncAborted          = false;
+    d->albumAssigned        = false;
+
+    d->identityMatch        = IdentityMatch();
+    d->identityPass         = 1;
+    d->stackedCount         = 0;
+    d->trashFallbackCount   = 0;
+    d->overwriteCount       = 0;
+    d->replaceByStack       = (d->session->replaceMode() != QStringLiteral("trash"));
+}
+
+void ImmichWindow::slotUploadSelection()
+{
+    if (d->uploading || d->downloading)
+    {
+        return;
+    }
+
+    syncSessionFromEdits();
+
+    const QList<QUrl> items = d->iface ? d->iface->currentSelectedItems()
+                                       : QList<QUrl>();
+
+    if (items.isEmpty())
+    {
+        d->status->setText(i18n("No items selected in digiKam."));
+        return;
+    }
+
+    d->targetAlbumId = currentSourceId();
+
+    resetExportState();
+    d->uploadQueue = items;
+    d->total       = items.size();
+    d->uploading   = true;
+
+    setTransferButtonsEnabled(false);
+    d->progress->setRange(0, d->total);
+    d->progress->setValue(0);
+    d->cancelBtn->setEnabled(true);
+
+    // Ask the server which of these files it already has, so they
+    // are skipped instead of re-uploaded.
+
+    QMap<QString, QString> checksums;
+
+    for (const QUrl& url : items)
+    {
+        const QString path = url.toLocalFile();
+        QFile file(path);
+
+        if (!path.isEmpty() && file.open(QIODevice::ReadOnly))
+        {
+            QCryptographicHash hash(QCryptographicHash::Sha1);
+
+            if (hash.addData(&file))
+            {
+                checksums.insert(path, QString::fromLatin1(hash.result().toBase64()));
+            }
+        }
+    }
+
+    if (!checksums.isEmpty())
+    {
+        d->checking = true;
+        d->status->setText(i18n("Checking which files are already on the server..."));
+        d->talker->checkUploads(checksums);
+
+        return;
+    }
+
+    nextUpload();
+}
+
+void ImmichWindow::slotUploadCheck(const QMap<QString, QString>& duplicatesByPath)
+{
+    d->checking = false;
+
+    QList<QUrl> remaining;
+
+    for (const QUrl& url : std::as_const(d->uploadQueue))
+    {
+        const QString assetId = duplicatesByPath.value(url.toLocalFile());
+
+        if (assetId.isEmpty())
+        {
+            remaining.append(url);
+        }
+        else
+        {
+            // Already on the server: count the asset, and keep
+            // its id so a target album still gets it assigned.
+            // A file whose asset an earlier file in this same
+            // selection already claimed (byte-identical files,
+            // say) is a duplicate within the selection: the asset
+            // is counted and queued once, not once per file. Its
+            // digiKam metadata is still queued for the diff sync
+            // that runs after the uploads: the file itself is not
+            // re-sent, but changed tags, rating, caption and GPS
+            // still reach the server through the API.
+
+            if (claimAssetId(assetId))
+            {
+                ++d->alreadyThere;
+            }
+
+            queueSyncJob(assetId, url.toLocalFile(), dkFieldsFor(url));
+            ++d->done;
+        }
+    }
+
+    // What the checksum check missed goes through identity
+    // matching first: a file whose bytes changed in digiKam may
+    // still be a photo the server already has.
+
+    d->uploadQueue   = QList<QUrl>();
+    d->identityQueue = remaining;
+    d->progress->setValue(d->done);
+    nextIdentity();
+}
+
+void ImmichWindow::nextUpload()
+{
+    if (d->uploadQueue.isEmpty())
+    {
+        finishUpload();
+
+        return;
+    }
+
+    const QUrl url        = d->uploadQueue.takeFirst();
+    const QString path    = url.toLocalFile();
+    const QFileInfo info(path);
+
+    if (path.isEmpty() || !info.isFile())
+    {
+        ++d->failed;
+        ++d->done;
+        d->progress->setValue(d->done);
+        nextUpload();
+
+        return;
+    }
+
+    d->status->setText(i18n("Uploading %1 (%2 of %3)",
+                            info.fileName(),
+                            d->done + 1,
+                            d->total));
+
+    d->uploadInFlight.fields = dkFieldsFor(url);
+    d->uploadInFlight.active = true;
+    d->uploadInFlight.path   = path;
+    d->talker->uploadAsset(path, sidecarFor(d->uploadInFlight.fields, path));
+}
+
+void ImmichWindow::slotUploadSucceeded(const QString& assetId, const QString& /*status*/)
+{
+    if (d->cancelling)
+    {
+        finishUpload();
+        return;
+    }
+
+    if (!d->uploading)
+    {
+        return;
+    }
+
+    // Duplicates count too: the asset exists on the server, so it
+    // can still be assigned to the target album. But an asset an
+    // earlier file in this selection already claimed is a
+    // duplicate within the selection, counted as such instead of
+    // being queued for the album a second time; only a fresh
+    // claim counts as an upload here.
+
+    if (claimAssetId(assetId))
+    {
+        ++d->uploadedCount;
+    }
+
+    if (d->uploadInFlight.active && !assetId.isEmpty())
+    {
+        // Baseline snapshot for a fresh upload: what digiKam
+        // sent is what the server now holds (the sidecar merge
+        // may add preserved fields, but the synced fields are
+        // these). The next run diffs against this.
+
+        storeSnapshot(assetId, d->uploadInFlight.fields, QString(),
+                      d->uploadInFlight.fields);
+        d->uploadInFlight.active = false;
+    }
+
+    const Private::ReplaceMark mark = d->replaceByPath.take(d->uploadInFlight.path);
+
+    if (!mark.oldId.isEmpty() && !assetId.isEmpty())
+    {
+        // This upload replaces an edited photo's old copy: its
+        // albums are restored and the old copy trashed after the
+        // uploads finish, and the new copy joins the sync set so
+        // its metadata converges too.
+
+        Private::ReplaceCtx ctx;
+        ctx.oldId   = mark.oldId;
+        ctx.newId   = assetId;
+        ctx.stackId = mark.stackId;
+        d->replaces.append(ctx);
+
+        queueSyncJob(assetId, d->uploadInFlight.path, d->uploadInFlight.fields);
+    }
+
+    ++d->done;
+    d->progress->setValue(d->done);
+    nextUpload();
+}
+
+void ImmichWindow::finishUpload()
+{
+    d->uploading = false;
+    setTransferButtonsEnabled(true);
+    d->cancelBtn->setEnabled(false);
+
+    for (const QString& tempPath : std::as_const(d->tempSidecars))
+    {
+        QFile::remove(tempPath);
+    }
+
+    d->tempSidecars.clear();
+
+    if (d->cancelling)
+    {
+        d->cancelling = false;
+        d->status->setText(i18n("Upload cancelled after %1 of %2 items.",
+                                d->done,
+                                d->total));
+        return;
+    }
+
+    if (!d->targetAlbumId.isEmpty() && !d->uploadedIds.isEmpty())
+    {
+        d->status->setText(i18n("Adding %1 items to the album...",
+                                d->uploadedIds.size()));
+        d->talker->addToAlbum(d->targetAlbumId, d->uploadedIds);
+
+        return;
+    }
+
+    startRestoreOrSync();
+}
+
+void ImmichWindow::slotAlbumUpdated(bool changed)
+{
+    if (d->restoring)
+    {
+        restoreAdvanceAdd();
+
+        return;
+    }
+
+    if (changed && !d->targetAlbumId.isEmpty())
+    {
+        // The album actually gained assets; its cached contents
+        // listing is stale. (When every asset was already in the
+        // album, the server changed nothing and the cache stays.)
+
+        d->session->invalidateListing(QStringLiteral("album:") + d->targetAlbumId);
+    }
+
+    d->albumAssigned = true;
+    startRestoreOrSync();
+}
+
+void ImmichWindow::printUploadSummary()
+{
+    // One line, outcome counts only. The mechanisms that used
+    // to append their own sentences here (identity matching,
+    // the metadata sync, the replace handling) overlap in their
+    // counts, so reporting each separately produced a paragraph
+    // that contradicted itself; here every outcome is counted
+    // once, in the order it happened.
+
+    QString uploadedPart = i18n("%1 uploaded", d->uploadedCount);
+
+    if ((d->stackedCount > 0) || (d->overwriteCount > 0) || (d->trashFallbackCount > 0))
+    {
+        QStringList details;
+
+        if (d->stackedCount > 0)
+        {
+            details << i18n("%1 stacked", d->stackedCount);
+        }
+
+        if (d->overwriteCount > 0)
+        {
+            details << i18n("%1 overwritten", d->overwriteCount);
+        }
+
+        if (d->trashFallbackCount > 0)
+        {
+            details << i18np("%1 could not be stacked, old copy in trash",
+                             "%1 could not be stacked, old copies in trash",
+                             d->trashFallbackCount);
+        }
+
+        uploadedPart += QStringLiteral(" (") + details.join(QStringLiteral(", "))
+                      + QStringLiteral(")");
+    }
+
+    QStringList parts;
+    parts << uploadedPart;
+    parts << i18n("%1 already in Immich", d->alreadyThere);
+
+    if (d->selectionDuplicates > 0)
+    {
+        parts << i18np("%1 duplicate in the selection",
+                       "%1 duplicates in the selection",
+                       d->selectionDuplicates);
+    }
+
+    if (d->syncRan)
+    {
+        if      ((d->syncUpdated > 0) && (d->syncClean > 0))
+        {
+            parts << i18n("%1 metadata updated, %2 unchanged",
+                          d->syncUpdated,
+                          d->syncClean);
+        }
+        else if (d->syncUpdated > 0)
+        {
+            parts << i18n("%1 metadata updated", d->syncUpdated);
+        }
+        else if ((d->syncClean > 0) && !d->syncPermsDenied)
+        {
+            parts << i18n("metadata unchanged");
+        }
+
+        if (d->syncConflicts > 0)
+        {
+            parts << i18np("%1 conflict settled by timestamp",
+                           "%1 conflicts settled by timestamp",
+                           d->syncConflicts);
+        }
+
+        if (d->syncPermsDenied)
+        {
+            parts << i18n("metadata sync refused: the API key needs"
+                          " asset.update, tag.create and tag.asset");
+        }
+    }
+
+    if (d->albumAssigned)
+    {
+        parts << i18n("album updated");
+    }
+
+    // A permission refusal already explains its failures; do
+    // not count them twice.
+
+    const int failedTotal = d->failed + (d->syncPermsDenied ? 0 : d->syncFailed);
+
+    if (failedTotal > 0)
+    {
+        parts << i18np("%1 failure", "%1 failures", failedTotal);
+    }
+    else
+    {
+        parts << i18n("no failures");
+    }
+
+    const QString prefix = i18np("%1 item", "%1 items", d->total);
+    d->status->setText(prefix + QStringLiteral(": ")
+                       + parts.join(QStringLiteral(", ")) + QStringLiteral("."));
+}
+
+SyncFields ImmichWindow::dkFieldsFor(const QUrl& url) const
+{
+    SyncFields fields;
+
+    if (!d->iface)
+    {
+        return fields;
+    }
+
+    const DItemInfo item(d->iface->itemInfo(url));
+    fields.tags        = item.tagsPath();
+    fields.rating      = ((item.rating() >= 1) && (item.rating() <= 5)) ? item.rating() : 0;
+    fields.description = item.comment();
+
+    if (item.hasGeolocationInfo())
+    {
+        fields.hasGps    = true;
+        fields.latitude  = item.latitude();
+        fields.longitude = item.longitude();
+    }
+
+    return fields;
+}
+
+bool ImmichWindow::claimAssetId(const QString& assetId)
+{
+    if (d->uploadedIds.contains(assetId))
+    {
+        ++d->selectionDuplicates;
+
+        return false;
+    }
+
+    d->uploadedIds.append(assetId);
+
+    return true;
+}
+
+void ImmichWindow::queueSyncJob(const QString& assetId, const QString& localPath,
+                                const SyncFields& dk)
+{
+    Private::SyncJob job;
+    job.assetId   = assetId;
+    job.localPath = localPath;
+    job.dk        = dk;
+    d->syncJobs.append(job);
+}
+
+QString ImmichWindow::writeTempSidecar(const QString& tempPath, const QString& packet)
+{
+    QFile file(tempPath);
+
+    if (file.open(QIODevice::WriteOnly) && (file.write(packet.toUtf8()) == packet.toUtf8().size()))
+    {
+        d->tempSidecars.append(tempPath);
+
+        return tempPath;
+    }
+
+    return QString();
+}
+
+QString ImmichWindow::sidecarFor(const SyncFields& fields, const QString& filePath)
+{
+    const QFileInfo info(filePath);
+
+    const QString tempPath = QDir::tempPath()
+                             + QStringLiteral("/immich-digikam-")
+                             + info.fileName()
+                             + QStringLiteral(".xmp");
+
+    // The base packet: whatever XMP the file already carries,
+    // from its on-disk sidecar if it has one, else its embedded
+    // packet. It is the preservation source below.
+
+    QString   basePacket;
+    QString   onDiskSidecar;
+
+    const QString candidates[] =
+    {
+        filePath + QStringLiteral(".xmp"),
+        info.path() + QLatin1Char('/') + info.completeBaseName() + QStringLiteral(".xmp")
+    };
+
+    for (const QString& candidate : candidates)
+    {
+        if (QFileInfo::exists(candidate))
+        {
+            onDiskSidecar = candidate;
+            break;
+        }
+    }
+
+    if (!onDiskSidecar.isEmpty())
+    {
+        QFile base(onDiskSidecar);
+
+        if (base.open(QIODevice::ReadOnly))
+        {
+            basePacket = QString::fromUtf8(base.readAll());
+        }
+    }
+    else
+    {
+        DMetadata meta;
+
+        if (meta.load(filePath))
+        {
+            basePacket = QString::fromUtf8(meta.getXmp());
+        }
+    }
+
+    // 1. digiKam's database is the user's current intent: this
+    //    tool runs inside digiKam on digiKam's selection, and an
+    //    export should carry the tags and rating as they stand in
+    //    digiKam now. Generate the sidecar from the item's fields
+    //    (dkFieldsFor already mapped digiKam's sentinels: an
+    //    unset rating is 0 here, never the -1 Immich would read
+    //    as "rejected"), in the packet shape the bridge contract
+    //    verified against a live server, merged over the base
+    //    packet so any other XMP the file carries (digiKam's
+    //    label properties, say) is preserved rather than
+    //    dropped. (An on-disk sidecar used to win outright; a
+    //    stale fixture-era .xmp next to a test photo then
+    //    silently overrode fresh digiKam edits, exporting a
+    //    rating and tags the user had changed.)
+
+    const QStringList& tags    = fields.tags;
+    const int          rating  = fields.rating;
+    const QString&     comment = fields.description;
+    const bool         hasGps  = fields.hasGps;
+
+    if (!tags.isEmpty() || (rating > 0) || !comment.isEmpty() || hasGps)
+    {
+        QStringList generatedKeys;
+
+        if (!tags.isEmpty())
+        {
+            generatedKeys << QStringLiteral("digiKam:TagsList");
+        }
+
+        if (rating > 0)
+        {
+            generatedKeys << QStringLiteral("xmp:Rating");
+        }
+
+        if (!comment.isEmpty())
+        {
+            generatedKeys << QStringLiteral("dc:description");
+        }
+
+        if (hasGps)
+        {
+            generatedKeys << QStringLiteral("exif:GPSLatitude")
+                          << QStringLiteral("exif:GPSLongitude");
+        }
+
+        const QString xmp = mergeSidecarPackets(
+            buildSidecarPacket(tags, rating, comment,
+                               hasGps,
+                               hasGps ? fields.latitude  : 0.0,
+                               hasGps ? fields.longitude : 0.0),
+            basePacket, generatedKeys);
+
+        const QString written = writeTempSidecar(tempPath, xmp);
+
+        if (!written.isEmpty())
+        {
+            return written;
+        }
+    }
+
+    // 2. digiKam's database held nothing for the item: the
+    //    file's own sidecar, if it has one, travels as it stands.
+
+    if (!onDiskSidecar.isEmpty())
+    {
+        return onDiskSidecar;
+    }
+
+    // 3. Otherwise the embedded packet, written out as a sidecar
+    //    so Immich gives it sidecar precedence.
+
+    if (!basePacket.isEmpty())
+    {
+        return writeTempSidecar(tempPath, basePacket);
+    }
+
+    return QString();
+}
+
+} // namespace DigikamGenericImmichPlugin

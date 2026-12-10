@@ -1,0 +1,77 @@
+#!/bin/bash
+
+# SPDX-FileCopyrightText: 2013-2026 by Gilles Caulier, <caulier dot gilles at gmail dot com>
+#
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# CodeSpell static analyzer configuration used by project/reports/codespell.sh
+
+# --- Directories and files to exclude from CodeSpell static analysis.
+
+CODESPELL_EXCLUDE_PATHS+="*/.git/*,"
+CODESPELL_EXCLUDE_PATHS+="*/.github/*,"
+CODESPELL_EXCLUDE_PATHS+="*/.reuse/*,"
+CODESPELL_EXCLUDE_PATHS+="*/core/dplugins/generic/webservices/unified/*,"
+CODESPELL_EXCLUDE_PATHS+="*/core/dplugins/generic/webservices/ipfs/*,"
+CODESPELL_EXCLUDE_PATHS+="*/core/dplugins/generic/webservices/facebook/*,"
+CODESPELL_EXCLUDE_PATHS+="*/core/dplugins/generic/tools/mediaserver/upnpsdk/*,"
+CODESPELL_EXCLUDE_PATHS+="*/core/libs/pgfutils/libpgf/*,"
+CODESPELL_EXCLUDE_PATHS+="*/core/libs/jpegutils/libjpeg/*,"
+CODESPELL_EXCLUDE_PATHS+="*/core/libs/dngwriter/extra/*,"
+CODESPELL_EXCLUDE_PATHS+="*/core/libs/dimg/filters/greycstoration/*,"
+CODESPELL_EXCLUDE_PATHS+="*/core/libs/dimg/filters/transform/lqr/*,"
+CODESPELL_EXCLUDE_PATHS+="*/core/libs/rawengine/libraw/*,"
+CODESPELL_EXCLUDE_PATHS+="*/core/libs/dplugins/webservices/o2/*,"
+CODESPELL_EXCLUDE_PATHS+="*/core/utilities/geolocation/engine/data/*,"
+CODESPELL_EXCLUDE_PATHS+="*/core/tests/metadataengine/exiftool/data/*,"
+CODESPELL_EXCLUDE_PATHS+="*/core/tests/llm/*,"
+CODESPELL_EXCLUDE_PATHS+="*/project/reports/report*/*,"
+CODESPELL_EXCLUDE_PATHS+="*/test-data/*,"
+CODESPELL_EXCLUDE_PATHS+="*/LICENSES/*,"
+CODESPELL_EXCLUDE_PATHS+="*/build*/*,"
+CODESPELL_EXCLUDE_PATHS+="*/po/*,"
+# Remove last character
+CODESPELL_EXCLUDE_PATHS=${CODESPELL_EXCLUDE_PATHS::-1}
+
+CODESPELL_EXCLUDE_FILES+="*.notifyrc,"
+CODESPELL_EXCLUDE_FILES+="*.desktop,"
+CODESPELL_EXCLUDE_FILES+="AUTHORS,"
+CODESPELL_EXCLUDE_FILES+="*.js,"
+CODESPELL_EXCLUDE_FILES+="*.patch,"
+CODESPELL_EXCLUDE_FILES+="*.cache,"
+CODESPELL_EXCLUDE_FILES+="*.xml,"
+CODESPELL_EXCLUDE_FILES+="*.kml,"
+CODESPELL_EXCLUDE_FILES+="*.dgml,"
+CODESPELL_EXCLUDE_FILES+="*.csv,"
+CODESPELL_EXCLUDE_FILES+="*.svg,"
+CODESPELL_EXCLUDE_FILES+="*.svgz,"
+CODESPELL_EXCLUDE_FILES+="*.png,"
+CODESPELL_EXCLUDE_FILES+="*.pn2,"
+CODESPELL_EXCLUDE_FILES+="*.PNT,"
+CODESPELL_EXCLUDE_FILES+="*.jpg,"
+CODESPELL_EXCLUDE_FILES+="*.icm,"
+CODESPELL_EXCLUDE_FILES+="*.icc,"
+CODESPELL_EXCLUDE_FILES+="*.dll,"
+CODESPELL_EXCLUDE_FILES+="*.rcc,"
+CODESPELL_EXCLUDE_FILES+="**.gif,"
+CODESPELL_EXCLUDE_FILES+="*.mp4,"
+CODESPELL_EXCLUDE_FILES+="*.dat,"
+CODESPELL_EXCLUDE_FILES+="*.ico,"
+CODESPELL_EXCLUDE_FILES+="*.bmp,"
+CODESPELL_EXCLUDE_FILES+="*.odp,"
+CODESPELL_EXCLUDE_FILES+="*.ods,"
+CODESPELL_EXCLUDE_FILES+="*.ODS,"
+CODESPELL_EXCLUDE_FILES+="*.odt,"
+CODESPELL_EXCLUDE_FILES+="*.webp,"
+CODESPELL_EXCLUDE_FILES+="*.o5m,"
+CODESPELL_EXCLUDE_FILES+="*.rc,"
+CODESPELL_EXCLUDE_FILES+="*.pkgproj,"
+CODESPELL_EXCLUDE_FILES+="*trace.txt,"
+CODESPELL_EXCLUDE_FILES+="*.kateconfig,"
+# Remove last character
+CODESPELL_EXCLUDE_FILES=${CODESPELL_EXCLUDE_FILES::-1}
+
+# --- Defines to use with static analysis.
+
+# NOTE: words must be lower-case
+CODESPELL_IGNORE_WORDS="afile,ahd,asign,caf,childs,claus,cyphertext,defaut,destroi,fle,fo,foto,hist,indx,indexin,inout,ist,iten,lod,mata,mye,nam,nd,ned,oly,optio,parm,previousy,requestor,sav,shft,siz,smal,spred,tage,tempdate,tesselate,thet,toolsbox,tru,visiblestage,visibles,uptodate,wheight,manuel,readding,bloaded,wont,alllocations,abitrate,goup,alledges,allright,readded,pixelx,targetin,anwer,tung,fillin,lamda,optin,filessystem,clens,thirdparty,SME,statics,Modell"

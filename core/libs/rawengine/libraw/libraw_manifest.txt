@@ -1,0 +1,2 @@
++LIBRAW Snapshot 2026-12-09
+libraw:09ae0866fbbbec8fe143cee926ebdc6e465da0a9

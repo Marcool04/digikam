@@ -1,0 +1,149 @@
+/* ============================================================
+ *
+ * This file is a part of digiKam project
+ * https://www.digikam.org
+ *
+ * Date        : 2008-07-03
+ * Description : A wrapper send desktop notifications
+ *
+ * SPDX-FileCopyrightText: 2009-2026 by Gilles Caulier <caulier dot gilles at gmail dot com>
+ * SPDX-FileCopyrightText: 2009-2011 by Michael G. Hansen <mike at mghansen dot de>
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * ============================================================ */
+
+#include "dnotificationwrapper.h"
+#include "digikam_config.h"
+
+// Qt includes
+
+#include <QProcess>
+#include <QApplication>
+#include <QStandardPaths>
+#include <QIcon>
+
+// KDE includes
+
+#ifdef HAVE_KNOTIFICATIONS
+#    include <knotification.h>
+#endif
+
+// Local includes
+
+#include "digikam_debug.h"
+#include "digikam_globals.h"
+#include "dnotificationpopup.h"
+
+namespace Digikam
+{
+
+/**
+ * Re-implementation of DNotificationPopup to move pop-up notification
+ * window on the bottom right corner of parent window. The goal is to simulate
+ * the position of KDE notifier pop-up from task bar if this one is not available,
+ * as for ex under Windows, Gnome, or using a remote connection through ssh.
+ */
+class Q_DECL_HIDDEN NotificationPassivePopup : public DNotificationPopup
+{
+    Q_OBJECT
+
+public:
+
+    explicit NotificationPassivePopup(QWidget* const parent)
+        : DNotificationPopup(parent),
+          m_parent          (parent)
+    {
+    }
+
+    void showNotification(const QString& caption, const QString& text, const QPixmap& icon)
+    {
+        setView(caption, text, icon);
+        QPoint ppos = m_parent->pos();
+        QSize psize = m_parent->frameSize();
+        int offsetx = minimumSizeHint().width()  + 30;
+        int offsety = minimumSizeHint().height() + 30;
+        show(QPoint(ppos.x() + psize.width()  - offsetx,
+                    ppos.y() + psize.height() - offsety));
+    }
+
+private:
+
+    QWidget* m_parent = nullptr;
+};
+
+// ----------------------------------------------------------------------------------------------
+
+void DNotificationWrapper(const QString& eventId, const QString& message,
+                          QWidget* const parent, const QString& windowTitle,
+                          const QPixmap& pixmap)
+{
+    Q_UNUSED(parent);
+    Q_UNUSED(windowTitle);
+
+    QPixmap logoPixmap = pixmap;
+
+    if (logoPixmap.isNull())
+    {
+        if (QApplication::applicationName() == QLatin1String("digikam"))
+        {
+            logoPixmap = QIcon::fromTheme(QLatin1String("digikam")).pixmap(QSize(48, 48));
+        }
+        else
+        {
+            logoPixmap = QIcon::fromTheme(QLatin1String("showfoto")).pixmap(QSize(48, 48));
+        }
+    }
+
+#if defined HAVE_KNOTIFICATIONS
+
+    qCDebug(DIGIKAM_GENERAL_LOG) << "Event is dispatched using KDE desktop notifier";
+
+    if (eventId.isEmpty())
+    {
+        KNotification::event(KNotification::Notification, message, logoPixmap);
+    }
+    else
+    {
+        KNotification::event(eventId, message, logoPixmap);
+    }
+
+#else
+
+    QProcess proc;
+
+    proc.setProcessEnvironment(adjustedEnvironmentForBundle());
+    proc.start(QLatin1String("notify-send"),
+               QStringList() << windowTitle
+                             << message
+                             << QLatin1String("-a")
+                             << QApplication::applicationName());
+
+    if (proc.waitForFinished() && proc.exitCode() == 0)
+    {
+        qCDebug(DIGIKAM_GENERAL_LOG) << "Event is dispatched to the low level desktop notifier through DBUS";
+
+        return;
+    }
+    else
+    {
+        if (!parent)
+        {
+            qCWarning(DIGIKAM_GENERAL_LOG) << "parent is null";
+
+            return;
+        }
+
+        qCDebug(DIGIKAM_GENERAL_LOG) << "Event is dispatched through a passive pop-up";
+
+        NotificationPassivePopup* const popup = new NotificationPassivePopup(parent);
+        popup->showNotification(windowTitle, message, logoPixmap);
+    }
+
+#endif
+
+}
+
+} // namespace Digikam
+
+#include "dnotificationwrapper.moc"

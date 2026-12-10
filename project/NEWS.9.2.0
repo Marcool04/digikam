@@ -1,0 +1,161 @@
+digiKam 9.2.0 - Release date: 2026-11-29
+
+*****************************************************************************************************
+NEW FEATURES:
+
+Bundles component versions:
+
+(*): Updated compared to previous digiKam release.
+
+| Bundles       | Qt         | KDE        | (lib)MariaDB | OpenCV   | FFmpeg    | Heif       | ExifTool  | Exiv2      | G'Mic-Qt  | LibRaw       | Llama.cpp | Build Environment   |
+|---------------|------------|------------|--------------|----------|-----------|------------|-----------|------------|-----------|--------------|-----------|---------------------|
+| Windows Qt6   | 6.11.3 (*) | 6.30.0 (*) | 3.4.8 (*)    | 4.12     | 9.0.2 (*) | 1.23.5 (*) | 13.64 (*) | 0.28.9 (*) | 4.0.3 (*) | 20261030 (*) | 0.6.0     | Windows 11 + VCPKG  |
+| AppImage Qt6  | 6.11.2 (*) | 6.28.0 (*) | 10.06.23     | 4.14 (*) | 9.0.1 (*) | 1.23.3 (*) | 13.64 (*) | 0.28.9 (*) | 4.0.3 (*) | 20261030 (*) | 0.6.0     | XUbuntu 22.04       |
+| macOS Intel   | 6.11.2 (*) | 6.28.0 (*) | 10.11.18     | 4.14 (*) | 8.1.2 (*) | 1.23.4 (*) | 13.64 (*) | 0.28.9 (*) | 4.0.3 (*) | 20261030 (*) | 0.6.0     | Sequoia + Macports  |
+| macOS Silicon | 6.11.2 (*) | 6.28.0 (*) | 10.11.18     | 4.14 (*) | 8.1.2 (*) | 1.23.4 (*) | 13.64 (*) | 0.28.9 (*) | 4.0.3 (*) | 20261030 (*) | 0.6.0     | Tathoe   + Macports |
+
+Icon-View  : Improve filename matching for timelapse/burst grouping items.
+Raw Support: Add support of Sony ARW6 CRAW HQ, Sony ILCE-7M5, and Canon R50 V.
+Database   : MySql support is dropped in favor of MariaDB. It's highly recommended to migrate from MySql to MariaDB.
+Search     : Natural Language Search in the Advanced Search tool, powered by a local LLM (Qwen2.5-1.5B-Instruct)
+             that runs entirely on your computer. Describe what you want in plain language and digiKam builds the corresponding
+             structured search. Supports tags, people, albums, ratings, labels, orientation, places, dates, captions, video properties
+             (duration, frame rate, bitrate), and file formats. For details, see this report:
+             https://community.kde.org/GSoC/2026/StatusReports/SrirupaDatta
+Faces      : Add new file type filter option to the "Search in" tab of the face scan panel.
+Preview    : Add configurable Play/Pause Video shortcut for the preview mode.
+Preview    : Add configurable pan navigator for the preview mode.
+Bundles    : macOS Intel ported to Qt6.
+Webservice : New Immich plugin to export and import items with a self-hosted Immich server.
+General    : Remove the Qt5 support.
+General    : Update internal Libpgf to the last 7.26.45.
+Tags       : Add new option to configure the number of recent tags proposed as history.
+
+*****************************************************************************************************
+
+BUGFIXES:
+
+001 --> 521193 - Survey tool shortcuts do not toggle labels with keyboard shortcuts.
+002 --> 518911 - digiKam terminates abnormally with signal 6/ABRT.
+003 --> 521262 - Newly installed 9.1.0 crashes under Windows.
+004 --> 521397 - Low-resolution/pixelated thumbnail generated for JXL images after internal editing (e.g., Local Contrast).
+005 --> 521428 - Bug: "Find new items" progress bar and percentage do not update during scan (stuck at 0% until 100%).
+006 --> 521485 - The Dates and Timeline views no longer work after update.
+007 --> 521756 - 03-build-digikam.sh script bug: cleanup logic inadvertently deletes all VCPKG dependencies.
+008 --> 436975 - Advanced search - right sidebar metadata tab is disabled.
+009 --> 522001 - MP4: [Composite] GPSLatitude / GPSLongitude / ... metadata - ignored and deleted (on save).
+010 --> 522052 - In the TableView the seconds from creation Date/Time isn't shown correctly eg it stay always at 00.
+011 --> 521955 - Failed to map xmp metadata Xmp.iptcExt.Event to digiKam Tag.
+012 --> 522204 - Core Mysql database schema update to V 17 failed using AppImage 9.1.0.
+013 --> 522716 - OPenCV 5 exception while processing face recognition.
+014 --> 522423 - Pictures in Dates tab not showing, also takes very long to load (0-100%).
+015 --> 522695 - Face management workflow "Scan new images" incorrectly scans the entire photo collection.
+016 --> 522792 - The 9.1.0 compile version will not deploy on Ubuntu 26. I had to extract the AppImage.
+017 --> 522770 - Face tag not read from .xmp for jxl files.
+018 --> 522944 - Detect new files without refreshing thumbnails.
+019 --> 522954 - Copy as path.
+020 --> 522968 - Missing folders.
+021 --> 523055 - Test GPU AI Compatibility fails instantly with QString::arg Argument missing: OpenCLDNN error (Windows, NVIDIA RTX 3080 Ti).
+022 --> 523250 - Created filename on import is wrong (date/time).
+023 --> 522889 - Pick Label "None" filter and Advanced Search return drastically different counts for the same criterion.
+024 --> 522748 - Crash upon clicking on Maps - fatal allocator error: sized deallocation mismatch (small).
+025 --> 523371 - ImageTagProperties Table Does Not Get Cleared in "Reset and clear all faces and training".
+026 --> 523414 - Build failure with latest commit (templateselector.cpp).
+027 --> 514721 - digiKam tends to crash with no error message on the first attempt at a duplication search on a folder with a larger number of images, but not on post-restart attempts.
+028 --> 518566 - Crash on Marble map interaction after Geolocation Editor open for some time.
+029 --> 485654 - Product Hangs when Trying to apply Geolocations.
+030 --> 519108 - Moving multiple tags into a hierarchy causes crash.
+031 --> 523455 - Delete duplicates button stays greyed out in duplicates tool.
+032 --> 523476 - GPS Correlator removes GPS data when no correlation found.
+033 --> 469202 - Crash when deleting.
+034 --> 478104 - A new version delete all my configuration and tags.
+035 --> 491886 - digiKam erase my photos.
+036 --> 523211 - Crash on start on Windows 10 (Exception code: 0xc0000005 Fault offset: 0x0000000000000000) with today's Beta release.
+037 --> 523810 - Add a setting for font used during SlideShow.
+038 --> 523759 - Create directory symbolic links / junctions from within digiKam (restricted to existing managed collections).
+039 --> 523852 - Feature Request: Option to shift File Modification Timestamp by +/- 1 second when writing metadata
+040 --> 523957 - It is not possible to drag photos within the same album to arrange them according to your own scheme.
+041 --> 524000 - digiKam: crashes when finding duplicate or building fingerprints.
+042 --> 522887 - Face recognition tool no more working with the latest OpenCV version 5.0 and later.
+043 --> 524196 - Solved for me after performing the mention steps.
+044 --> 524254 - Unable to add /usr/bin/tesseract binary to digiKam.
+045 --> 511758 - digiKam is almost unusable when mysql is not connected over lan.
+046 --> 524383 - Fingerprint maintenance stuck at 0% for hours on large collections — calculateAffectedAlbums() is O(N²) due to QList::contains() per item.
+047 --> 514751 - Implement dynamic, multi-column metadata filtering with real-time item counts (Lightroom-style "Filter Bar").
+048 --> 524498 - [Feature Request] Display current image index and total image count (e.g., "12 / 150") in full-screen slideshow OSD.
+049 --> 524505 - G'MIC filter list can't be updated: https://gmic.eu/update360.gmic 404 not found.
+050 --> 515936 - Support for Semantic Image Search using CLIP-ViT-H-14 models.
+051 --> 428545 - Wish: Writing SQL query in Advanced Search or Access to all fields of the database.
+052 --> 473731 - User input SQL statement to search.
+053 --> 497938 - Text-based Image Search.
+054 --> 367700 - It should be possible to search for more, if not all metadata fields.
+055 --> 524661 - Some timestamps written to XMP sidecar even if timestamps metadata setting disabled.
+056 --> 524434 - Support Xiaomi HyperOS Micro‑Video motion photos.
+057 --> 503112 - macOS supports universal binaries, this would be preferable to having separate x68_64 and arm64 binaries.
+058 --> 525159 - Automatically refresh when files are moved, added or deleted externally.
+059 --> 525175 - Feature request: allow filtering using tags and view results using Dates view.
+060 --> 525230 - "Set as Wallpaper" tool silent failure / crashes OS background engine when used on RAW/unsupported image formats.
+061 --> 525215 - Misleading naming for ‘Albums‘ vs. ‘Collections’.
+062 --> 524693 - Connection to Google earth.
+063 --> 525294 - Crash (EXC_BREAKPOINT/SIGTRAP) inside QImage::toCGImage().
+064 --> 524477 - Crash viewing image.
+065 --> 524393 - Crash when dragging image in library to re-position it.
+066 --> 525774 - digiKam has trouble with the % character in folder names.
+067 --> 522801 - Add hardware compatibility with Intel NPUs for running image processing models such as YOLO.
+068 --> 511487 - No Hardware Acceleration with Nvidia RTX Pro 1000 Blackwell GPU?
+069 --> 523446 - Dates lost.
+070 --> 372191 - Email does not work on OS X.
+071 --> 461666 - Send by Mail to Gmail.
+072 --> 526247 - Broken Link in .pkg installer.
+073 --> 526359 - Externally removed keyword is not removed from photo in digiKam.
+074 --> 526526 - Under Windows 10, newest release is missing the Breeze style.
+075 --> 526233 - TLS/SSL error: SSL is required, but the server does not support it.
+076 --> 526542 - The application does not update the list of albums and pictures where new are added on the file system.
+077 --> 526889 - Focus point extractor: add coordinate mapping for Canon EOS R5 Mark II and EOS R6 Mark III.
+078 --> 526935 - Cannot launch digiKam "have insufficient privileges on the database, Following privileges are not assigned to you: CREATE TABLE"
+079 --> 527231 - The “Assign Tags” action in the batch queue manager with "Color Labels” option does not work as expected.
+080 --> 527340 - digiKam's new Survey window loses focus after a image delete operation.
+081 --> 527361 - Grammar error in string "Error While to Send Items by mail".
+082 --> 527473 - Launching preferences of Digikam 9.1 causes a crash on MacOS 27.2 (26B118) (release candidate).
+083 --> 384306 - Option to center map on selected track.
+084 --> 527581 - Flickr export plugin fails to start uploading photos.
+085 --> 527578 - Flickr export plugin fails OAuth authorization with HTTP 502 (Bad Gateway).
+086 --> 469384 - Export to iNaturalist tool do not respond.
+087 --> 503893 - Immich plugin - Request for digikam plugin to publish to Immich.
+088 --> 502592 - Add plugin for the Immich webservice Integration.
+089 --> 527816 - digiKam crashes when scanning a malformed PGF file.
+090 --> 488061 - The tool Image Mosaic Wall will crashes under Windows.
+091 --> 527990 - `message(ERROR ...)` in RulesLibJpeg.cmake is not a valid CMake severity — the "libjpeg >= 8 required for DNG" check neither fails nor warns.
+092 --> 518288 - Confirming Faces will not end.
+093 --> 525972 - Images in the “Unconfirmed” and “Unknown” categories cannot be edited.
+094 --> 528171 - Two instances show different views.
+095 --> 528265 - PrintCreator: custom caption text is not applied to the current print, only to the next one.
+096 --> 528007 - Edited EXIF does not stick in RAW files.
+097 --> 528358 - Crash in QImage::toCGImage / CGImageCreate when starting "Scan for Faces" on macOS 27.2 (digiKam 9.1.0).
+098 --> 528359 - digiKam crashes on selecting Preferences.
+099 --> 528365 - Fix setCurrentThreadName() for FreeBSD.
+100 --> 528344 - Teardown can hang on a just-started DB job thread cancelled by the drain.
+101 --> 528433 - Flickr Uploader in Digikam 8.2 stopped working.
+102 --> 528535 - Crash (SIGTRAP) when clicking "Filters" tab in right sidebar on macOS 27.2 – CGImageCreate in QWidget::setCursor.
+103 --> 528523 - When click on "Scan for Faces" button in the people search tab the app crashes with not error message reported.
+104 --> 528538 - Crash (SIGTRAP) when opening Settings on macOS 27.2: MetadataPanel -> QImage::toCGImage -> CGImageCreate.
+104 --> 520986 - Use the same behavior about the Keyboard shortcuts used in icon-view to assign/unassign labels.
+105 --> 479092 - Increase the number of recent tags.
+106 --> 528759 - Missing check boxes.
+107 --> 518957 - Disabling zoom in preview.
+108 --> 528796 - Crash (EXC_BREAKPOINT/SIGTRAP) when opening Settings > Configure digiKam on macOS 27.2 (QImage::toCGImage in MetadataPanel).
+109 --> 528842 - Crash on macOS 27 when a busy/wait cursor is shown (CGImageCreate from QImage::toCGImage).
+110 --> 528814 - Rating via Assign Labels->Rating behaves incorrectly.
+111 --> 528866 - Consequent crash when I choose different menus.
+112 --> 528877 - digiKam crashes opening Preferences.
+113 --> 528904 - Apple silicon macos27 crash on testing mariadb connection.
+114 --> 501456 - "Save" not asked after color profile change in Editor while loading an image from media.
+115 --> 484749 - Metadata Exif Panel don't follow the language configured for digikam (it follows the OS language).
+116 --> 529153 - digiKam app crashes in MacOS 27.2.1.
+117 --> 528918 - Files can be silently overwritten when moving them in the similarity search view.
+118 --> 445783 - "Save as" does not change filename for later "Save" action.
+119 --> 471015 - Error messages in Panorama tool incomplete because window contents cannot scroll.
+120 --> 529367 - Crash under macOS.
+121 --> 529229 - digiKam becomes unresponsive after images have once been deleted from a grouped album.
+122 --> 529424 - Crash When opening the Setup Dialog.
+123 --> 529445 - Crash when clicking many features.

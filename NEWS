@@ -1,0 +1,246 @@
+digiKam 9.3.0 - Release date: 2027-03-xx
+
+*****************************************************************************************************
+NEW FEATURES:
+
+Bundles component versions:
+
+(*): Updated compared to previous digiKam release.
+
+| Bundles       | Qt         | KDE        | (lib)MariaDB | OpenCV   | FFmpeg    | Heif       | ExifTool  | Exiv2      | G'Mic-Qt  | LibRaw       | Llama.cpp | Build Environment   |
+|---------------|------------|------------|--------------|----------|-----------|------------|-----------|------------|-----------|--------------|-----------|---------------------|
+| Windows Qt6   | 6.11.3 (*) | 6.30.0 (*) | 3.4.8 (*)    | 4.12     | 9.0.2 (*) | 1.23.5 (*) | 13.64 (*) | 0.28.9 (*) | 4.0.3 (*) | 20261209 (*) | 0.6.0     | Windows 11 + VCPKG  |
+| AppImage Qt6  | 6.11.2 (*) | 6.28.0 (*) | 10.06.23     | 4.14 (*) | 9.0.1 (*) | 1.23.3 (*) | 13.64 (*) | 0.28.9 (*) | 4.0.3 (*) | 20261209 (*) | 0.6.0     | XUbuntu 22.04       |
+| macOS Intel   | 6.11.2 (*) | 6.28.0 (*) | 10.11.18     | 4.14 (*) | 8.1.2 (*) | 1.23.4 (*) | 13.64 (*) | 0.28.9 (*) | 4.0.3 (*) | 20261209 (*) | 0.6.0     | Sequoia + Macports  |
+| macOS Silicon | 6.11.2 (*) | 6.28.0 (*) | 10.11.18     | 4.14 (*) | 8.1.2 (*) | 1.23.4 (*) | 13.64 (*) | 0.28.9 (*) | 4.0.3 (*) | 20261209 (*) | 0.6.0     | Tathoe   + Macports |
+
+Item View  : Support copying and pasting item properties (rating, color/pick labels,
+             date and time, tags, captions/titles, and metadata template) between images.
+Item View  : Selective Paste Properties dialog to choose which attributes to apply.
+Item View  : Dedicated "Copy Properties as Text" action (Ctrl+Shift+C / Ctrl+Shift+V).
+Item View  : Drag & drop property assignment onto images and album folders.
+Item View  : Support copying and pasting file metadata (EXIF, IPTC, and XMP) between images.
+Item View  : Selective Paste Metadata dialog with descriptive whitelist filtering and container synchronization.
+Item View  : Drag & drop metadata assignment onto images and album folders ("Assign Metadata Here...").
+Item View  : Reorganized "Advanced Clipboard" context submenu with formatted text clipboard export.
+Database   : Add remote PostgreSQL database backend support (experimental).
+Color Mgmt : Add Wayland compositor-managed color profile support to avoid double conversions, update
+             Color Management settings feedback, and fix X11/colord display profile fallback handling.
+RawEngine  : New supported cameras (35 added, 1322 total), including Nikon NEF/HE* RAW formats:
+             Canon EOS C50, EOS R6 Mark III, PowerShot V1
+             FujiFilm GFX 100RF, X-E5, X-M5, X-T30 III
+             Google Pixel 10, Pixel 10 Pro XL
+             Nikon Coolpix P1100, Z-5 II, Z-50 II, Z-6 III, Z-8, Z-9, Z-f, Z-R
+             Olympus OM-3, OM-5 Mark II
+             Panasonic DC-G100 / G110/ G110D, DC-G90 / G95 / G91 / G99/ G97/ G95D/ G99D/ G99M2, DC-S1 II (DC-S1M2), DC-S1 IIE (DC-S1M2ES), DC-S1R MkII, DC-S5 MkII/S5 MkII(X), DC-ZS80, DC-TZ95 / TZ96 / TZ97/ ZS80D/ TZ95D/ TX96D/ ZS99/ TZ99
+             Ricoh GR IV
+             Sigma BF
+             Sony DSC-RX100 VIIA, DSC-RX1R III, ILCE-6100A, ILCE-6400A, ILCE-7RM6 (A7R VI), ILME-FX2
+             Xiaomi 15 Ultra (25010PN30G)
+
+*****************************************************************************************************
+
+MERGE-REQUEST
+
+digiKam Core:
+
+001 --> 429 - Fix quadratic selection work freezing the table view.
+002 --> 473 - Add PostgreSQL support as a database engine.
+003 --> 518 - Copy and paste item properties between images.
+004 --> 523 - Switch the Requirements and Documentation tabs with the backend type.
+005 --> 524 - Implement Copy Metadata feature and consolidate context menu entries.
+006 --> 526 - Fix show platform-native shortcut text in rating, pick and color label hints.
+007 --> 527 - Fix cmake reporting of PIM libraries.
+008 --> 528 - ContextMenuHelper: rename context submenu to Advanced Clipboard.
+009 --> 529 - Make KWallet optional for the Immich web-service plugin.
+010 --> 530 - ICC: Add Wayland compositor-managed mode and colord fallback.
+011 --> 531 - Fix check-state restoration crash for late-inserted tags.
+012 --> 532 - Fix pending-state cleanup crash for late-removed albums.
+013 --> 533 - Loadingcache_utest: replace timed QSignalSpy waits with ThumbnailImageCatcher.
+014 --> 534 - Restore partially checked albums on late insertion.
+015 --> 535 - Wrap color label tooltip line to respect 120-column coding style.
+016 --> 536 - Regroup similarity results after moving images.
+017 --> 537 - Fix sub-second values losing their leading zeros.
+018 --> 538 - Pin saved album selection restoration behavior with tests.
+019 --> 539 - Avoid duplicate check-state notifications when restoring saved selections.
+020 --> 540 - Faces: fix face entries with an invalid region.
+021 --> 541 - Fix Timeline and Dates views when an item has no date.
+022 --> 542 - Add test coverage for sidebar tag-filter check-state restoration.
+023 --> 543 - Faces: don't delete other faces when removing one without a value.
+024 --> 544 - Fix HEIC drops in Similarity search.
+025 --> 545 - Tableview: restore saved selection in one select() call per model.
+026 --> 546 - tableview: batch selection sync of incrementally inserted rows.
+027 --> 547 - Revert "Fix Timeline and Dates views when an item has no date".
+028 --> 548 - Immich: never block on the wallet & allow config-file key storage.
+029 --> 551 - Tableview: select whole rows on current transfer; confine columns to row-handle helpers.
+030 --> 552 - Tableview: resolve restored selection ids in one model walk.
+031 --> 555 - Tableview: avoid quadratic selection scans in count, map and snapshot.
+032 --> 556 - Don't crash on Auto-Rotate when the model cannot be loaded.
+033 --> 559 - Only clone the test data when git-lfs is available.
+034 --> 
+035 --> 
+036 --> 
+037 --> 
+038 --> 
+039 --> 
+040 --> 
+
+Online-Documentation:
+
+001 --> 089 - Document copy/paste and drag & drop item properties feature.
+002 --> 090 - Add the PostgreSQL database backend section.
+003 --> 091 - Document copy/paste file metadata feature.
+004 --> 092 - Move copy/paste documentation to Image View chapter and rename to Advanced Clipboard.
+005 --> 094 - Document the new Exif sub-second fields.
+006 --> 095 - Document unusable face regions in the People view.
+007 --> 
+008 --> 
+009 --> 
+010 --> 
+011 --> 
+012 --> 
+013 --> 
+014 --> 
+015 --> 
+
+Web-Site:
+
+001 --> 016 - Add the PostgreSQL cmake option to the compile-from-git page
+002 --> 017 - download/git: Document optional Wayland color management dependencies.
+003 --> 
+004 --> 
+005 --> 
+006 --> 
+007 --> 
+008 --> 
+009 --> 
+010 --> 
+
+*****************************************************************************************************
+
+BUGFIXES:
+
+001 --> 155384 - Easily copy properties from one image to another one.
+002 --> 139441 - Wish: Copy tags as strings.
+003 --> 259193 - Easily copy tags to several images.
+004 --> 351934 - Copy captions and tags to other images.
+005 --> 394589 - Allow copying geotags from one image to another.
+006 --> 407587 - Allow copy-pasting of tags between photos.
+007 --> 430568 - Allow assigning tags by right-clicking on photo.
+008 --> 464371 - Copy and paste tags from thumbnail.
+009 --> 127321 - Allow to use another database backends such as PostgreSQL through QtSQL plugin.
+010 --> 134594 - Independent database backend support for increased usability (MySQL/PostgreSQL etc).
+011 --> 509267 - Add PostgreSQL support as external database backend in digiKam.
+012 --> 206416 - MYSQL support for multiuser.
+013 --> 414117 - Full screen cannot close Image Editor by clicking Close Editor.
+014 --> 469671 - problems with full-screen mode.
+015 --> 529585 - Channel Mixer > Output Channel toggles to Red when working in Green or Blue.
+016 --> 529250 - UI freezes for seconds when selecting/displaying an image while DatesJob runs.
+017 --> 173120 - Copy and paste file metadata between images.
+018 --> 221250 - Copy/paste metadata from one picture to other(s).
+019 --> 367970 - Copy EXIF/IPTC metadata to another file.
+020 --> 382001 - Copy and paste EXIF data.
+021 --> 405148 - Copy metadata to multiple pictures.
+022 --> 528125 - Crash when trying to use image editor.
+023 --> 418376 - Exiting from fullscreen causes slight flicker.
+024 --> 469373 - Main window got stuck in Full Screen mode.
+025 --> 279474 - Add keyboard shortcuts to copy & paste GPS info between items.
+026 --> 529588 - Missing 9.2 source tarball.
+027 --> 529560 - Immich plugin missing from windows install of 9.2.0.
+028 --> 529645 - Missing jxl support.
+029 --> 527427 - Automatic AI tagging in digiKam 9.2.0 creates English keywords even though German translation is configured.
+030 --> 527829 - Auto Tags translation to German does not work.
+031 --> 528891 - Auto-tags, incorrect language.
+032 --> 528834 - Exif.Photo.SubSecondTimeOriginal Should Be Text Not Integer.
+033 --> 529723 - Similarity duplicate results keep stale album sections after Move to Album.
+034 --> 529547 - XMP files are not being read/written.
+035 --> 527716 - Zero-size face regions.
+036 --> 529836 - Generic_Immich_Plugin.dll is missing from official Windows 9.2.0 packages.
+037 --> 529824 - There are no image previews. They don’t load in any module (only thumbnails).
+038 --> 529775 - Cannot load any image in previewer or editor.
+039 --> 526969 - Time line view not working if 'creationDate' contains NULL entries.
+040 --> 529616 - 9.2.0 does not start on macOS 12.7.6 Intel.
+041 --> 529853 - 9.2.0 crashes on launch on intel x86_64.
+042 --> 529675 - Font text stays dark when using dark themes.
+043 --> 500812 - Some texts in the application's first launch windows are unreadable.
+044 --> 529586 - Menu text illegible.
+045 --> 502456 - Breeze Dark: icons don't show.
+046 --> 519017 - Theme dark mode follows timing but not the intent of OS settings.
+047 --> 529561 - Design colors way off and language switch not working.
+048 --> 529831 - Language and Layout settings.
+049 --> 529687 - UI doesn't show up properly on Windows, text is light on a light background.
+050 --> 523496 - Readability.
+051 --> 529600 - Update Removes Themes.
+052 --> 527497 - macOS: allow user-installed icon themes and color schemes (search ~/Library/Application Support).
+053 --> 529850 - Strange icons on MacOS.
+054 --> 477857 - Some subtitles are too dark in dark themes.
+055 --> 492823 - All Digikam-specific themes use Breeze Light color scheme for titlebar rather than a theme-matching color scheme.
+056 --> 524728 - Same Icons In Tag Listing Are Different Colors.
+057 --> 517650 - Opening files with color management enabled logs "ICM Wayland: invalid screen number.
+058 --> 525056 - Unable to drag and drop HEIC files to the "Similar Images" tool on Windows.
+059 --> 530000 - Batch Queue Manager: digiKam crashes when Auto-Rotate runs and the orientation model is not installed.
+060 --> 502146 - Font settings summarized in one tab.
+061 --> 477631 - digiKam cannot decode Nikon Z8/Z9 NEF images in the HE/HE* formats.
+062 --> 477467 - digiKam 8.1 Image Editor could not interpret a Nikon Z9 NEF file.
+063 --> 520803 - BQM User Shell Script that invokes ImageMagick cannot process JPEG images by default.
+064 --> 530084 - Menus displayed in white text on a grey background.
+065 --> 
+066 --> 
+067 --> 
+068 --> 
+069 --> 
+070 --> 
+071 --> 
+072 --> 
+073 --> 
+074 --> 
+075 --> 
+076 --> 
+077 --> 
+078 --> 
+079 --> 
+080 --> 
+081 --> 
+082 --> 
+083 --> 
+084 --> 
+085 --> 
+086 --> 
+087 --> 
+088 --> 
+089 --> 
+090 --> 
+091 --> 
+092 --> 
+093 --> 
+094 --> 
+095 --> 
+096 --> 
+097 --> 
+098 --> 
+099 --> 
+100 --> 
+101 -->
+102 -->
+103 -->
+104 -->
+104 -->
+105 -->
+106 -->
+107 -->
+108 -->
+109 -->
+110 -->
+111 -->
+112 -->
+113 -->
+114 -->
+115 -->
+116 -->
+117 -->
+118 -->
+119 -->
+120 -->
+121 -->
+122 -->
+123 -->

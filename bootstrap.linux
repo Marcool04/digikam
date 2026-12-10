@@ -1,0 +1,119 @@
+#!/bin/bash
+
+# SPDX-FileCopyrightText: 2008-2026 by Gilles Caulier, <caulier dot gilles at gmail dot com>
+# SPDX-FileCopyrightText:      2015 by Ulf Rompe <kde dot org at rompe dot org>
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
+# Halt and catch errors
+set -eE
+trap 'PREVIOUS_COMMAND=$THIS_COMMAND; THIS_COMMAND=$BASH_COMMAND' DEBUG
+trap 'echo "FAILED COMMAND: $PREVIOUS_COMMAND"' ERR
+
+# Uncomment and adjust lines below to use Clang compiler instead GCC
+#export CC=/usr/bin/clang
+#export CXX=/usr/bin/clang++
+
+SOURCEDIR=$PWD
+
+# Customized install Qt path compiled with https://github.com/cgilles/digikam-install-deps.git
+
+if [[ -d /opt/qt6 ]] ; then
+
+    export Qt6_DIR=/opt/qt6
+
+    export CMAKE_BINARY=/opt/qt6/bin/cmake
+
+    export PATH=/opt/qt6/bin:$PATH
+
+    export exiv2_DIR=/opt/qt6/lib/cmake
+    export OpenCV_DIR=/opt/qt6/lib/cmake
+
+fi
+
+if [ "$1" == "" ]; then
+
+    MAKEFILES_TYPE='Unix Makefiles'
+
+    BUILDDIR=$PWD"/build.qt6"
+
+    MESSAGE="Now run make in $BUILDDIR."
+
+elif [ "$1" == "--ninja" ]; then
+
+    MAKEFILES_TYPE='Ninja'
+
+    BUILDDIR=$PWD"/build.qt6"
+
+    MESSAGE="Now run ninja in $BUILDDIR."
+
+elif [ "$1" == "--eclipse" ]; then
+
+    MAKEFILES_TYPE='Eclipse CDT4 - Unix Makefiles'
+    ADDITIONAL_CMAKE_FLAGS="-DCMAKE_ECLIPSE_GENERATE_SOURCE_PROJECT=ON $ADDITIONAL_CMAKE_FLAGS"
+    BUILDDIR=$PWD"-debug"
+    MESSAGE="
+Now import these folders as existing projects into Eclipse without
+copying source into the workspace:
+$SOURCEDIR
+$BUILDDIR"
+
+else
+
+    echo "Syntax: $0 [--eclipse] [--ninja]"
+    echo "Run without arguments to create a Unix Makefile project in a build subdir."
+    echo "Run with '--eclipse' to create an Eclipse IDE project and build source in a parallel directory."
+    echo "Run with '--ninja' to create Ninja Makefile project in a build subdir."
+    exit 1
+
+fi
+
+if [ "$CMAKE_BINARY" == "" ]; then
+    CMAKE_BINARY="cmake"
+fi
+
+if [ "$DIGIKAM_INSTALL_PREFIX" == "" ]; then
+
+    DIGIKAM_INSTALL_PREFIX="/usr"
+
+    # The empty flag resets any plugin dir cached by an earlier configure.
+
+    QT_PLUGIN_FLAGS="-DKDE_INSTALL_QTPLUGINDIR= -DKDE_INSTALL_USE_QT_SYS_PATHS=ON"
+
+else
+
+    # bootstrap.local may have preset DIGIKAM_INSTALL_PREFIX.
+    QT_PLUGIN_FLAGS="-DKDE_INSTALL_QTPLUGINDIR=$DIGIKAM_INSTALL_PREFIX/plugins"
+    export PATH=$DIGIKAM_INSTALL_PREFIX/bin:$PATH
+
+fi
+
+echo "digiKam Install Path : $DIGIKAM_INSTALL_PREFIX"
+echo "CMake binary         : $CMAKE_BINARY"
+echo "Build Directory      : $BUILDDIR"
+
+mkdir -p $DIGIKAM_INSTALL_PREFIX
+mkdir -p $BUILDDIR
+cd $BUILDDIR
+
+$CMAKE_BINARY -G "$MAKEFILES_TYPE" \
+      -DCMAKE_BUILD_TYPE=Debug \
+      -DCMAKE_INSTALL_PREFIX=$DIGIKAM_INSTALL_PREFIX \
+      -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+      $QT_PLUGIN_FLAGS \
+      $ADDITIONAL_CMAKE_FLAGS \
+      -DBUILD_TESTING=ON \
+      -DBUILD_WITH_CCACHE=ON \
+      -DENABLE_GUI_TRANSLATIONS=OFF \
+      -DENABLE_DIGIKAM_CORE=ON \
+      -DENABLE_KFILEMETADATASUPPORT=ON \
+      -DENABLE_AKONADICONTACTSUPPORT=ON \
+      -DENABLE_MARIADBSUPPORT=ON \
+      -DENABLE_INTERNALMARIADB=ON \
+      -DENABLE_POSTGRESQLSUPPORT=ON \
+      -DENABLE_GEOLOCATION=ON \
+      -DENABLE_MEDIAPLAYER=ON \
+      -DENABLE_DBUS=ON \
+      -DENABLE_APPSTYLES=ON \
+      -DENABLE_NLSEARCH_LLAMACPP=ON \
+      $SOURCEDIR && echo "$MESSAGE"

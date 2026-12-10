@@ -1,0 +1,98 @@
+#!/bin/bash
+
+# SPDX-FileCopyrightText: 2008-2026 by Gilles Caulier, <caulier dot gilles at gmail dot com>
+#
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Configure compile and upload the API doc (html tarball + PDF).
+
+# Halt and catch errors
+set -eE
+trap 'PREVIOUS_COMMAND=$THIS_COMMAND; THIS_COMMAND=$BASH_COMMAND' DEBUG
+trap 'echo "FAILED COMMAND: $PREVIOUS_COMMAND"' ERR
+
+SOURCEDIR=$PWD
+
+# Customized install Qt path compiled with https://github.com/cgilles/digikam-install-deps.git
+
+if [[ -d /opt/qt6 ]] ; then
+
+    export Qt6_DIR=/opt/qt6
+
+    export CMAKE_BINARY=/opt/qt6/bin/cmake
+
+    export PATH=/opt/qt6/bin:$PATH
+
+fi
+
+MAKEFILES_TYPE='Unix Makefiles'
+CURRENT_DIR=$PWD
+BUILDDIR=$CURRENT_DIR"/build.api"
+CMAKE_BINARY="cmake"
+CURRENT_DATE=`date +"%Y-%m-%d"`
+TARBALL_FILE="digiKam-apidoc-html-$CURRENT_DATE.tar.xz"
+TARBALL_PATH="$CURRENT_DIR/$TARBALL_FILE"
+PDF_FILE="digiKam-apidoc-$CURRENT_DATE.pdf"
+PDF_PATH="$CURRENT_DIR/latex/$PDF_FILE"
+
+echo "CMake binary    : $CMAKE_BINARY"
+echo "Build Directory : $BUILDDIR"
+
+mkdir -p $BUILDDIR
+cd $BUILDDIR
+
+# Build API HTML section with Doxygen
+
+$CMAKE_BINARY -G "$MAKEFILES_TYPE" \
+      -DBUILD_TESTING=OFF \
+      -DBUILD_WITH_CCACHE=OFF \
+      -DENABLE_GUI_TRANSLATIONS=OFF \
+      -DENABLE_DIGIKAM_CORE=OFF \
+      $SOURCEDIR
+
+make -j4 doc
+
+XZ_OPT=-9 tar cJf $TARBALL_PATH -C $CURRENT_DIR ./html
+
+rm -fr $BUILDDIR
+rm -fr $CURRENT_DIR/html
+
+# Upload API HTML tarball section
+
+cd $CURRENT_DIR
+
+API_UPLOADURL="digikam@tinami.kde.org:/srv/archives/files/digikam/api/"
+
+echo -e "---------- Cleanup older API DOC tarball files from files.kde.org repository \n"
+
+sftp -q $API_UPLOADURL <<< "rm digiKam-apidoc-*.tar.xz"
+
+echo -e "---------- Upload $TARBALL_PATH tarball files"
+echo -e "---------- to $API_UPLOADURL \n"
+
+rsync -r -v --progress -e ssh $TARBALL_PATH $API_UPLOADURL
+
+
+# Build API PDF section with PDFLatex
+
+cd $CURRENT_DIR/latex
+
+make
+make pdf
+mv refman.pdf $PDF_PATH
+
+# Upload API PDF section
+
+echo -e "---------- Cleanup older API PDF files from files.kde.org repository \n"
+
+sftp -q $API_UPLOADURL <<< "rm digiKam-apidoc-*.pdf"
+
+echo -e "---------- Upload $PDF_PATH PDF files"
+echo -e "---------- to $API_UPLOADURL \n"
+
+rsync -r -v --progress -e ssh $PDF_PATH $API_UPLOADURL
+
+# Cleanup
+
+rm -fr $TARBALL_PATH
+rm -fr $CURRENT_DIR/latex

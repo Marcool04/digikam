@@ -1,0 +1,23 @@
+diff --git a/src/krecentfilesaction.cpp b/src/krecentfilesaction.cpp
+index ba7ee5af..8d77515f 100644
+--- a/src/krecentfilesaction.cpp
++++ b/src/krecentfilesaction.cpp
+@@ -35,7 +35,6 @@
+ #include <KLocalizedString>
+ #include <KShell>
+ 
+-#include <memory_resource>
+ #include <set>
+ 
+ KRecentFilesAction::KRecentFilesAction(QObject *parent)
+@@ -342,9 +341,7 @@ void KRecentFilesAction::loadEntries(const KConfigGroup &_config)
+         cg = KConfigGroup(cg.config(), QStringLiteral("RecentFiles"));
+     }
+ 
+-    std::byte memory[sizeof(QUrl) * 32];
+-    std::pmr::monotonic_buffer_resource resource(memory, sizeof(memory));
+-    std::pmr::set<QUrl> seenUrls(&resource);
++    std::set<QUrl> seenUrls;
+ 
+     bool thereAreEntries = false;
+     // read file list
