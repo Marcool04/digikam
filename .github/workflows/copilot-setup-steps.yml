@@ -3,7 +3,6 @@ name: "Copilot Setup Steps"
 # digiKam requires KDE Frameworks >= 6.19, newer than Ubuntu runners provide.
 # Arch Linux (rolling) is used as build environment through docker, since
 # copilot-setup-steps does not support a job-level container.
-# Build later with: docker run --rm -v "$PWD:/src" -w /src digikam-build ./.github/build-in-container.sh
 
 on:
   workflow_dispatch:
@@ -37,4 +36,10 @@ jobs:
           docker build -t digikam-build -f /tmp/Dockerfile /tmp
 
       - name: Configure and build digiKam
-        run: ./.github/build-in-container.sh
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src digikam-build bash -c '
+            set -e
+            cmake -S core -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON \
+                  -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+            cmake --build build --target digikam -- -j"$(nproc)"
+          '
