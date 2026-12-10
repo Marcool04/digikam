@@ -178,6 +178,9 @@ AssignNameWidget* FaceGroup::Private::createAssignNameWidget(const FaceTagsIface
     q->connect(assignWidget, SIGNAL(rejected(ItemInfo,QVariant)),
                q, SLOT(slotRejected(ItemInfo,QVariant)));
 
+    q->connect(assignWidget, SIGNAL(suggestionRejected(ItemInfo,QVariant)),
+               q, SLOT(slotSuggestionRejected(ItemInfo,QVariant)));
+
     q->connect(assignWidget, SIGNAL(ignored(ItemInfo,QVariant)),
                q, SLOT(slotIgnored(ItemInfo,QVariant)));
 

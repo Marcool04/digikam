@@ -19,16 +19,20 @@
 namespace Digikam
 {
 
+static QList<AssignNameWidget*> s_assignNameWidgets;
+
 AssignNameWidget::AssignNameWidget(QWidget* const parent)
     : QFrame(parent),
       d     (new Private(this))
 {
+    s_assignNameWidgets << this;
     setObjectName(QLatin1String("assignNameWidget"));
     setVisualStyle(StyledFrame);
 }
 
 AssignNameWidget::~AssignNameWidget()
 {
+    s_assignNameWidgets.removeAll(this);
     delete d;
 }
 
@@ -85,6 +89,82 @@ void AssignNameWidget::setParentTag(TAlbum* album)
     {
         d->lineEdit->setParentTag(album);
     }
+}
+
+bool AssignNameWidget::triggerAction(ShortcutAction action)
+{
+    QToolButton* button = nullptr;
+
+    switch (action)
+    {
+        case ConfirmFace:
+        {
+            if ((d->mode == UnconfirmedEditMode) || (d->mode == ConfirmedEditMode))
+            {
+                button = d->confirmButton;
+            }
+
+            break;
+        }
+
+        case RemoveFace:
+        {
+            button = d->rejectButton;
+            break;
+        }
+
+        case RejectSuggestion:
+        {
+            if ((d->mode == UnconfirmedEditMode) &&
+                FaceTagsIface::fromVariant(d->faceIdentifier).isUnconfirmedName())
+            {
+                Q_EMIT suggestionRejected(d->info, d->faceIdentifier);
+
+                return true;
+            }
+
+            break;
+        }
+
+        case IgnoreFace:
+        {
+            button = d->ignoreButton;
+            break;
+        }
+    }
+
+    if (button && button->isVisibleTo(this) && button->isEnabled())
+    {
+        button->click();
+
+        return true;
+    }
+
+    return false;
+}
+
+bool AssignNameWidget::triggerShortcutAction(ShortcutAction action)
+{
+    const QList<AssignNameWidget*> widgets = s_assignNameWidgets;
+
+    for (int pass = 0 ; pass < 2 ; ++pass)
+    {
+        for (AssignNameWidget* const widget : widgets)
+        {
+            if (
+                widget->isVisible()                &&
+                ((pass == 1) || widget->underMouse())
+               )
+            {
+                if (widget->triggerAction(action))
+                {
+                    return true;
+                }
+            }
+        }
+    }
+
+    return false;
 }
 
 AddTagsComboBox* AssignNameWidget::comboBox() const

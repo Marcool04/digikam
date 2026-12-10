@@ -34,6 +34,7 @@
 #include "sidebarwidget.h"
 #include "stackedview.h"
 #include "dlayoutbox.h"
+#include "assignnamewidget.h"
 
 namespace Digikam
 {
@@ -58,6 +59,7 @@ public:
     ~ItemIconView() override;
 
     void applySettings();
+    void triggerFaceShortcut(AssignNameWidget::ShortcutAction action);
 
 private:
 
