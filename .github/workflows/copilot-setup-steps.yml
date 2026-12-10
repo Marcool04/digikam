@@ -31,7 +31,7 @@ jobs:
           RUN pacman -Syu --noconfirm --needed base-devel git cmake ninja ccache extra-cmake-modules \
                   qt6-base qt6-svg qt6-multimedia qt6-networkauth qt6-5compat qt6-declarative qt6-tools qt6-webengine \
                   kf6 opencv exiv2 lensfun libtiff libjpeg-turbo libpng boost eigen libgphoto2 libheif \
-                  libx265 imagemagick libxml2 libxslt libpgf expat hdf5 vtk \
+                  x265 imagemagick libxml2 libxslt expat \
               && pacman -Scc --noconfirm
           EOF
           docker build -t digikam-build -f /tmp/Dockerfile /tmp
