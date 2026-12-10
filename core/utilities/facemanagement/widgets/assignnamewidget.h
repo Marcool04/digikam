@@ -80,7 +80,24 @@ public:
     };
     Q_ENUM(VisualStyle)
 
+    /**
+     * Face actions which can be triggered from configurable keyboard shortcuts.
+     */
+    enum ShortcutAction
+    {
+        ConfirmFace,
+        RemoveFace,
+        IgnoreFace
+    };
+
 public:
+
+    /**
+     * Triggers a face action on the currently displayed widget: the one under
+     * the mouse pointer if any, else the first visible one which supports
+     * the action. Returns true if an action has been triggered.
+     */
+    static bool triggerShortcutAction(ShortcutAction action);
 
     /**
      * Please take care: you must set all four modes before usage!
@@ -116,6 +133,11 @@ public:
      */
     AddTagsComboBox* comboBox()             const;
     AddTagsLineEdit* lineEdit()             const;
+
+    /**
+     * Click on the matching button if it is currently available.
+     */
+    bool triggerAction(ShortcutAction action);
 
 public Q_SLOTS:
 
