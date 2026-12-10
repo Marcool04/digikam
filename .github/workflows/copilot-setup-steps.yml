@@ -1,9 +1,9 @@
 name: "Copilot Setup Steps"
 
-# digiKam requires KDE Frameworks >= 6.19, newer than any Ubuntu runner provides.
-# The build therefore runs inside the KDE CI image, pulled here so the agent can use it:
-#   docker run --rm -v "$PWD:/src" -w /src invent-registry.kde.org/sysadmin/ci-images/suse-qt69:latest \
-#       bash -c 'cmake -S core -B /src/build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON && cmake --build /src/build'
+# digiKam requires KDE Frameworks >= 6.19, newer than Ubuntu runners provide.
+# Arch Linux (rolling) is used as build environment through docker, since
+# copilot-setup-steps does not support a job-level container.
+# Build later with: docker run --rm -v "$PWD:/src" -w /src digikam-build ./.github/build-in-container.sh
 
 on:
   workflow_dispatch:
@@ -24,11 +24,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Pull KDE CI build image
-        run: docker pull invent-registry.kde.org/sysadmin/ci-images/suse-qt69:latest
-
-      - name: Configure digiKam
+      - name: Build the digikam-build image (Arch Linux with KF6 and digiKam dependencies)
         run: |
-          docker run --rm -v "$PWD:/src" -w /src \
-            invent-registry.kde.org/sysadmin/ci-images/suse-qt69:latest \
-            cmake -S core -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+          cat > /tmp/Dockerfile <<'EOF'
+          FROM archlinux:latest
+          RUN pacman -Syu --noconfirm --needed base-devel git cmake ninja ccache extra-cmake-modules \
+                  qt6-base qt6-svg qt6-multimedia qt6-networkauth qt6-5compat qt6-declarative qt6-tools qt6-webengine \
+                  kf6 opencv exiv2 lensfun libtiff libjpeg-turbo libpng boost eigen libgphoto2 libheif \
+                  libx265 imagemagick libxml2 libxslt libpgf expat hdf5 vtk \
+              && pacman -Scc --noconfirm
+          EOF
+          docker build -t digikam-build -f /tmp/Dockerfile /tmp
+
+      - name: Configure and build digiKam
+        run: ./.github/build-in-container.sh
