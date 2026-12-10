@@ -87,6 +87,7 @@ public:
     {
         ConfirmFace,
         RemoveFace,
+        RejectSuggestion,
         IgnoreFace
     };
 
@@ -172,6 +173,8 @@ Q_SIGNALS:
      * For convenience, info() and faceIdentifier() are provided.
      */
     void rejected(const ItemInfo& info, const QVariant& faceIdentifier);
+
+    void suggestionRejected(const ItemInfo& info, const QVariant& faceIdentifier);
 
     void ignored(const ItemInfo& info, const QVariant& faceIdentifier);
 

@@ -59,6 +59,7 @@
      <Action name="image_scan_for_faces" />
      <Action name="people_confirm_face" />
      <Action name="people_remove_face" />
+     <Action name="people_reject_suggestion" />
      <Action name="people_ignore_face" />
      <Action name="image_find_similar" />
    <Separator />

@@ -23,6 +23,18 @@
 namespace Digikam
 {
 
+void ItemIconView::triggerFaceShortcut(AssignNameWidget::ShortcutAction action)
+{
+    if ((viewMode() == StackedView::IconViewMode) && d->iconView->isPeopleViewMode())
+    {
+        d->iconView->triggerFaceShortcut(action);
+    }
+    else if (viewMode() == StackedView::PreviewImageMode)
+    {
+        AssignNameWidget::triggerShortcutAction(action);
+    }
+}
+
 QList<QUrl> ItemIconView::allUrls(bool grouping) const
 {
     /// @todo This functions seems not to be used anywhere right now

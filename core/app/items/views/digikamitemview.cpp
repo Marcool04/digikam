@@ -27,6 +27,7 @@
 #include <QMenu>
 #include <QIcon>
 #include <QUrl>
+#include <QCursor>
 
 // Local includes
 
@@ -63,6 +64,7 @@
 #include "faceutils.h"
 #include "identityprovider.h"
 #include "facesengine.h"
+#include "peoplefaceshortcuts.h"
 
 namespace Digikam
 {
@@ -426,6 +428,105 @@ void DigikamItemView::addAssignNameOverlay(ItemDelegate* delegate)
 
     connect(nameOverlay, SIGNAL(ignoreFaces(QList<QModelIndex>)),
             this, SLOT(ignoreFaces(QList<QModelIndex>)));
+}
+
+void DigikamItemView::triggerFaceShortcut(AssignNameWidget::ShortcutAction action)
+{
+    if (!isPeopleViewMode())
+    {
+        return;
+    }
+
+    QList<QModelIndex> selected       = selectionModel()->selectedIndexes();
+    QWidget* const focus              = QApplication::focusWidget();
+    const QModelIndex fallback        = (focus && ((focus == this) || isAncestorOf(focus)))
+                                      ? currentIndex()
+                                      : indexAt(viewport()->mapFromGlobal(QCursor::pos()));
+    const auto targets                = peopleFaceShortcutTargets(selected, fallback, action);
+
+    if (action == AssignNameWidget::ConfirmFace)
+    {
+        if (selected.isEmpty() && fallback.isValid())
+        {
+            selected << fallback;
+        }
+
+        QWidget* focusWidget = focus;
+
+        while (focusWidget && (focusWidget != this))
+        {
+            AssignNameWidget* const widget = qobject_cast<AssignNameWidget*>(focusWidget);
+
+            if (widget && widget->isVisible())
+            {
+                for (const QModelIndex& index : std::as_const(selected))
+                {
+                    if (index.data(ItemModel::ExtraDataRole) == widget->faceIdentifier())
+                    {
+                        widget->triggerAction(action);
+                        return;
+                    }
+                }
+            }
+
+            focusWidget = focusWidget->parentWidget();
+        }
+
+        for (auto it = targets.cbegin() ; it != targets.cend() ; ++it)
+        {
+            QList<QModelIndex> indexes;
+
+            if (!AlbumManager::instance()->findTAlbum(it.key()))
+            {
+                continue;
+            }
+
+            for (const QPersistentModelIndex& index : it.value())
+            {
+                if (index.isValid())
+                {
+                    indexes << index;
+                }
+            }
+
+            if (!indexes.isEmpty())
+            {
+                confirmFaces(indexes, it.key());
+            }
+        }
+
+        return;
+    }
+
+    QList<QModelIndex> indexes;
+
+    for (const QPersistentModelIndex& index : targets.value(0))
+    {
+        if (index.isValid())
+        {
+            indexes << index;
+        }
+    }
+
+    if (indexes.isEmpty())
+    {
+        return;
+    }
+
+    switch (action)
+    {
+        case AssignNameWidget::RemoveFace:
+            removeFaces(indexes);
+            break;
+        case AssignNameWidget::RejectSuggestion:
+            rejectFaces(indexes);
+            break;
+        case AssignNameWidget::IgnoreFace:
+            ignoreFaces(indexes);
+            break;
+        case AssignNameWidget::ConfirmFace:
+            break;
+    }
 }
 
 void DigikamItemView::confirmFaces(const QList<QModelIndex>& indexes, int tagId)

@@ -22,6 +22,7 @@
 #include "itemcategorizedview.h"
 #include "itemviewutilities.h"
 #include "groupingviewimplementation.h"
+#include "assignnamewidget.h"
 
 namespace Digikam
 {
@@ -54,6 +55,7 @@ public:
     int  fitToWidthIcons();
     bool isPeopleViewMode()                                                                  const;
     QList<int> getFaceIds(const QList<QModelIndex>& indexes)                                 const;
+    void triggerFaceShortcut(AssignNameWidget::ShortcutAction action);
 
     void setThumbnailSize(const ThumbnailSize& size)                                               override;
     void setSidebarViewMode(int mode);

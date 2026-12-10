@@ -11,10 +11,12 @@ include_directories(
     $<TARGET_PROPERTY:Qt6::Test,INTERFACE_INCLUDE_DIRECTORIES>
 
     ${CMAKE_SOURCE_DIR}/core/app/items/utils
+    ${CMAKE_SOURCE_DIR}/core/app/items/views
     ${CMAKE_SOURCE_DIR}/core/app/utils
 )
 
 ecm_add_tests(${CMAKE_CURRENT_SOURCE_DIR}/timelapsefilenamematch_utest.cpp
+              ${CMAKE_CURRENT_SOURCE_DIR}/peoplefaceshortcuts_utest.cpp
 
               NAME_PREFIX
 

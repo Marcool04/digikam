@@ -44,5 +44,6 @@ jobs:
                   -DBUILD_WITH_CCACHE=ON -DENABLE_GUI_TRANSLATIONS=OFF -DENABLE_DIGIKAM_CORE=ON \
                   -DENABLE_MEDIAPLAYER=OFF -DENABLE_MARIADBSUPPORT=OFF -DENABLE_INTERNALMARIADB=OFF \
                   -DENABLE_AKONADICONTACTSUPPORT=OFF -DENABLE_KFILEMETADATASUPPORT=OFF
-            cmake --build build --target digikam -- -j"$(nproc)"
+            cmake --build build --target digikam peoplefaceshortcuts_utest -- -j"$(nproc)"
+            ctest --test-dir build -R "^digikam-peoplefaceshortcuts_utest$" --output-on-failure
           '

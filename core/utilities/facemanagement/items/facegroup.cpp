@@ -535,6 +535,39 @@ void FaceGroup::slotRejected(const ItemInfo&, const QVariant& faceIdentifier)
     }
 }
 
+void FaceGroup::slotSuggestionRejected(const ItemInfo&, const QVariant& faceIdentifier)
+{
+    const QList<QVariant> faceList = faceIdentifier.toList();
+
+    if (faceList.size() != d->MaxFaceListSize)
+    {
+        return;
+    }
+
+    const int index = faceList[4].toInt();
+
+    if ((index < 0) || (index >= d->items.size()))
+    {
+        return;
+    }
+
+    FaceItem* const item = d->items[index];
+    FaceTagsIface face   = item->face();
+
+    if (!face.isUnconfirmedName())
+    {
+        return;
+    }
+
+    face = d->newEditPipeline->editTag(d->info, face, FaceTags::unknownPersonTagId());
+    face.setType(FaceTagsIface::UnknownName);
+    item->setFace(face);
+
+    QList<QVariant> identifier = face.toVariant().toList();
+    identifier << index;
+    item->widget()->setUserData(d->info, identifier);
+}
+
 void FaceGroup::slotIgnored(const ItemInfo&, const QVariant& faceIdentifier)
 {
     QList<QVariant> faceList(faceIdentifier.toList());

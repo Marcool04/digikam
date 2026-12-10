@@ -113,6 +113,19 @@ bool AssignNameWidget::triggerAction(ShortcutAction action)
             break;
         }
 
+        case RejectSuggestion:
+        {
+            if ((d->mode == UnconfirmedEditMode) &&
+                FaceTagsIface::fromVariant(d->faceIdentifier).isUnconfirmedName())
+            {
+                Q_EMIT suggestionRejected(d->info, d->faceIdentifier);
+
+                return true;
+            }
+
+            break;
+        }
+
         case IgnoreFace:
         {
             button = d->ignoreButton;

@@ -483,7 +483,7 @@ void DigikamApp::setupActions()
     confirmFaceAction->setWhatsThis(i18nc("@info: setup", "Confirm the face tag currently shown "
                                           "in the People view or in the preview."));
     connect(confirmFaceAction, &QAction::triggered,
-            this, []() { AssignNameWidget::triggerShortcutAction(AssignNameWidget::ConfirmFace); });
+            this, [this]() { d->view->triggerFaceShortcut(AssignNameWidget::ConfirmFace); });
     ac->addAction(QLatin1String("people_confirm_face"), confirmFaceAction);
 
     QAction* const removeFaceAction = new QAction(QIcon::fromTheme(QLatin1String("list-remove")),
@@ -491,15 +491,22 @@ void DigikamApp::setupActions()
     removeFaceAction->setWhatsThis(i18nc("@info: setup", "Remove the face region currently shown "
                                          "in the People view or in the preview."));
     connect(removeFaceAction, &QAction::triggered,
-            this, []() { AssignNameWidget::triggerShortcutAction(AssignNameWidget::RemoveFace); });
+            this, [this]() { d->view->triggerFaceShortcut(AssignNameWidget::RemoveFace); });
     ac->addAction(QLatin1String("people_remove_face"), removeFaceAction);
+
+    QAction* const rejectSuggestionAction = new QAction(QIcon::fromTheme(QLatin1String("edit-undo")),
+                                                         i18nc("@action: setup", "Reject Face Suggestion"), this);
+    rejectSuggestionAction->setWhatsThis(i18nc("@info: setup", "Reject the suggested person and move the face to Unknown."));
+    connect(rejectSuggestionAction, &QAction::triggered,
+            this, [this]() { d->view->triggerFaceShortcut(AssignNameWidget::RejectSuggestion); });
+    ac->addAction(QLatin1String("people_reject_suggestion"), rejectSuggestionAction);
 
     QAction* const ignoreFaceAction = new QAction(QIcon::fromTheme(QLatin1String("dialog-cancel")),
                                                   i18nc("@action: setup", "Ignore Face"), this);
     ignoreFaceAction->setWhatsThis(i18nc("@info: setup", "Ignore the face currently shown "
                                          "in the People view or in the preview."));
     connect(ignoreFaceAction, &QAction::triggered,
-            this, []() { AssignNameWidget::triggerShortcutAction(AssignNameWidget::IgnoreFace); });
+            this, [this]() { d->view->triggerFaceShortcut(AssignNameWidget::IgnoreFace); });
     ac->addAction(QLatin1String("people_ignore_face"), ignoreFaceAction);
 
     d->imageRemoveAllFacesAction = new QAction(QIcon::fromTheme(QLatin1String("list-remove-user")),
